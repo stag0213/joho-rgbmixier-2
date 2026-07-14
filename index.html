@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RGBカラーシミュレーター V2</title>
+  <style>
+    :root {
+      --bg-app: #eef2f7;
+      --panel: #ffffff;
+      --panel-border: #d9e2ef;
+      --text-main: #18212f;
+      --text-sub: #5b6a7f;
+      --shadow: 0 10px 30px rgba(33, 50, 82, 0.08);
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --accent: #4668ff;
+      --accent-soft: rgba(70, 104, 255, 0.12);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Inter", "Hiragino Sans", "Yu Gothic UI", "Yu Gothic", sans-serif;
+      background: linear-gradient(180deg, #f6f9fd 0%, #eaf0f8 100%);
+      color: var(--text-main);
+    }
+
+    .app-shell {
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    .app-header {
+      max-width: 1400px;
+      margin: 0 auto 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .title-group h1 {
+      margin: 0;
+      font-size: clamp(1.6rem, 2vw, 2.2rem);
+      letter-spacing: 0.02em;
+    }
+
+    .title-group p {
+      margin: 8px 0 0;
+      color: var(--text-sub);
+      line-height: 1.6;
+    }
+
+    .layout {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: minmax(280px, 320px) minmax(420px, 1fr) minmax(280px, 320px);
+      gap: 20px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      padding: 20px;
+    }
+
+    .panel h2 {
+      margin: 0 0 6px;
+      font-size: 1.2rem;
+    }
+
+    .panel p.description {
+      margin: 0 0 18px;
+      color: var(--text-sub);
+      line-height: 1.5;
+      font-size: 0.95rem;
+    }
+
+    .control-group + .control-group {
+      margin-top: 16px;
+    }
+
+    .control-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      gap: 12px;
+    }
+
+    .control-row label {
+      font-weight: 700;
+      min-width: 32px;
+    }
+
+    .value-badge {
+      min-width: 48px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #f3f6fb;
+      border: 1px solid #dfe7f2;
+      color: #283549;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .meta-card {
+      margin-top: 18px;
+      padding: 14px;
+      border-radius: var(--radius-md);
+      background: #f8fbff;
+      border: 1px solid #e4edf9;
+    }
+
+    .meta-card h3 {
+      margin: 0 0 10px;
+      font-size: 0.95rem;
+    }
+
+    .hex-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .hex-display {
+      flex: 1;
+      min-width: 140px;
+      background: #fff;
+      border: 1px solid #d7e3f4;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.95rem;
+      letter-spacing: 0.03em;
+      user-select: all;
+    }
+
+    .copy-btn,
+    .reset-btn,
+    .save-btn {
+      border: 0;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.15s ease, background 0.15s ease;
+    }
+
+    .copy-btn:hover,
+    .reset-btn:hover,
+    .save-btn:hover { transform: translateY(-1px); }
+
+    .copy-btn {
+      background: var(--accent-soft);
+      color: #2944c7;
+    }
+
+    .reset-btn {
+      background: var(--accent);
+      color: white;
+    }
+
+    .save-btn {
+      background: #18a058;
+      color: white;
+    }
+
+    .copy-btn:active,
+    .reset-btn:active,
+    .save-btn:active { transform: translateY(0); }
+
+    .metric-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .metric-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 9px 10px;
+      background: #fff;
+      border: 1px solid #dfe7f4;
+      border-radius: 10px;
+      font-size: 0.92rem;
+    }
+
+    .metric-item span:last-child {
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+    }
+
+    .swatch {
+      margin-top: 18px;
+      height: 72px;
+      border-radius: 14px;
+      border: 1px solid #d8e3f0;
+      background: #ccc;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .swatch::after {
+      content: attr(data-hex);
+      position: absolute;
+      right: 10px;
+      bottom: 10px;
+      background: rgba(255,255,255,0.88);
+      color: #23324a;
+      font-size: 0.82rem;
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .simulator-panel {
+      padding: 20px;
+    }
+
+    .simulator-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .simulator-toolbar h2 {
+      margin: 0;
+      font-size: 1.2rem;
+    }
+
+    .canvas-wrap {
+      background: #fff;
+      border: 1px solid var(--panel-border);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.6);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 14px;
+      border: 1px solid #d5deea;
+      background: #f0f0f0;
+    }
+
+    .text-form {
+      margin-top: 16px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .text-form label {
+      font-weight: 700;
+    }
+
+    .text-form input[type="text"] {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid #d8e3f0;
+      font-size: 1rem;
+      background: #fff;
+      color: var(--text-main);
+    }
+
+    .text-form input[type="text"]:focus {
+      outline: 3px solid rgba(70, 104, 255, 0.14);
+      border-color: #9ab0ff;
+    }
+
+    .helper-text {
+      color: var(--text-sub);
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+
+    .status-note {
+      color: var(--text-sub);
+      font-size: 0.9rem;
+      min-height: 1.4em;
+    }
+
+    @media (max-width: 1120px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .app-shell { padding: 16px; }
+      .panel, .simulator-panel { padding: 16px; }
+      .simulator-toolbar { align-items: stretch; }
+      .copy-btn, .reset-btn, .save-btn { width: 100%; }
+      .hex-row { flex-direction: column; align-items: stretch; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="title-group">
+        <h1>RGBカラーシミュレーター Webアプリ V2</h1>
+        <p>背景色と文字色の組み合わせを、Canvas上でリアルタイムに確認できる3カラム構成のシミュレーターです。</p>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="panel" aria-labelledby="bg-panel-title">
+        <h2 id="bg-panel-title">背景色 (BG)</h2>
+        <p class="description">RGBスライダーで背景色を調整し、RGB / HEX / HSV / HSL を確認できます。</p>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="bg-r">R</label>
+            <span class="value-badge" id="bg-r-value">240</span>
+          </div>
+          <input id="bg-r" type="range" min="0" max="255" step="1" value="240" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="bg-g">G</label>
+            <span class="value-badge" id="bg-g-value">240</span>
+          </div>
+          <input id="bg-g" type="range" min="0" max="255" step="1" value="240" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="bg-b">B</label>
+            <span class="value-badge" id="bg-b-value">240</span>
+          </div>
+          <input id="bg-b" type="range" min="0" max="255" step="1" value="240" />
+        </div>
+
+        <div class="meta-card">
+          <h3>HEXコード</h3>
+          <div class="hex-row">
+            <div class="hex-display" id="bg-hex">#F0F0F0</div>
+            <button class="copy-btn" type="button" data-copy-target="bg-hex">コピー</button>
+          </div>
+        </div>
+
+        <div class="meta-card">
+          <h3>HSV</h3>
+          <div class="metric-list">
+            <div class="metric-item"><span>Hue</span><span id="bg-hsv-h">0°</span></div>
+            <div class="metric-item"><span>Saturation</span><span id="bg-hsv-s">0%</span></div>
+            <div class="metric-item"><span>Value</span><span id="bg-hsv-v">94%</span></div>
+          </div>
+        </div>
+
+        <div class="meta-card">
+          <h3>HSL</h3>
+          <div class="metric-list">
+            <div class="metric-item"><span>Hue</span><span id="bg-hsl-h">0°</span></div>
+            <div class="metric-item"><span>Saturation</span><span id="bg-hsl-s">0%</span></div>
+            <div class="metric-item"><span>Lightness</span><span id="bg-hsl-l">94%</span></div>
+          </div>
+        </div>
+
+        <div class="swatch" id="bg-swatch" data-hex="#F0F0F0" aria-label="背景色プレビュー"></div>
+      </section>
+
+      <section class="panel simulator-panel" aria-labelledby="simulator-title">
+        <div class="simulator-toolbar">
+          <div>
+            <h2 id="simulator-title">シミュレーター</h2>
+            <div class="helper-text">Canvas中央にテキストを描画し、背景色と文字色の見え方を即時反映します。</div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="save-btn" id="save-button" type="button">PNG保存</button>
+            <button class="reset-btn" id="reset-button" type="button">初期値に戻す</button>
+          </div>
+        </div>
+
+        <div class="canvas-wrap">
+          <canvas id="simulator-canvas" width="900" height="460" aria-label="RGBカラーシミュレーター描画エリア"></canvas>
+
+          <div class="text-form">
+            <label for="display-text">表示用テキスト入力フォーム</label>
+            <input id="display-text" type="text" value="RGB Simulator" maxlength="80" />
+            <div class="status-note" id="status-note">HEXコードはコピー可能です。スライダーまたはテキストを変更すると即時更新されます。</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="text-panel-title">
+        <h2 id="text-panel-title">文字色 (Text)</h2>
+        <p class="description">RGBスライダーで文字色を調整し、RGB / HEX / HSV / HSL を確認できます。</p>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="text-r">R</label>
+            <span class="value-badge" id="text-r-value">50</span>
+          </div>
+          <input id="text-r" type="range" min="0" max="255" step="1" value="50" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="text-g">G</label>
+            <span class="value-badge" id="text-g-value">50</span>
+          </div>
+          <input id="text-g" type="range" min="0" max="255" step="1" value="50" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="text-b">B</label>
+            <span class="value-badge" id="text-b-value">50</span>
+          </div>
+          <input id="text-b" type="range" min="0" max="255" step="1" value="50" />
+        </div>
+
+        <div class="meta-card">
+          <h3>HEXコード</h3>
+          <div class="hex-row">
+            <div class="hex-display" id="text-hex">#323232</div>
+            <button class="copy-btn" type="button" data-copy-target="text-hex">コピー</button>
+          </div>
+        </div>
+
+        <div class="meta-card">
+          <h3>HSV</h3>
+          <div class="metric-list">
+            <div class="metric-item"><span>Hue</span><span id="text-hsv-h">0°</span></div>
+            <div class="metric-item"><span>Saturation</span><span id="text-hsv-s">0%</span></div>
+            <div class="metric-item"><span>Value</span><span id="text-hsv-v">20%</span></div>
+          </div>
+        </div>
+
+        <div class="meta-card">
+          <h3>HSL</h3>
+          <div class="metric-list">
+            <div class="metric-item"><span>Hue</span><span id="text-hsl-h">0°</span></div>
+            <div class="metric-item"><span>Saturation</span><span id="text-hsl-s">0%</span></div>
+            <div class="metric-item"><span>Lightness</span><span id="text-hsl-l">20%</span></div>
+          </div>
+        </div>
+
+        <div class="swatch" id="text-swatch" data-hex="#323232" aria-label="文字色プレビュー"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const defaults = {
+      bg: { r: 240, g: 240, b: 240 },
+      text: { r: 50, g: 50, b: 50 },
+      message: 'RGB Simulator'
+    };
+
+    const ui = {
+      bg: {
+        r: document.getElementById('bg-r'),
+        g: document.getElementById('bg-g'),
+        b: document.getElementById('bg-b'),
+        rValue: document.getElementById('bg-r-value'),
+        gValue: document.getElementById('bg-g-value'),
+        bValue: document.getElementById('bg-b-value'),
+        hex: document.getElementById('bg-hex'),
+        hsvH: document.getElementById('bg-hsv-h'),
+        hsvS: document.getElementById('bg-hsv-s'),
+        hsvV: document.getElementById('bg-hsv-v'),
+        hslH: document.getElementById('bg-hsl-h'),
+        hslS: document.getElementById('bg-hsl-s'),
+        hslL: document.getElementById('bg-hsl-l'),
+        swatch: document.getElementById('bg-swatch')
+      },
+      text: {
+        r: document.getElementById('text-r'),
+        g: document.getElementById('text-g'),
+        b: document.getElementById('text-b'),
+        rValue: document.getElementById('text-r-value'),
+        gValue: document.getElementById('text-g-value'),
+        bValue: document.getElementById('text-b-value'),
+        hex: document.getElementById('text-hex'),
+        hsvH: document.getElementById('text-hsv-h'),
+        hsvS: document.getElementById('text-hsv-s'),
+        hsvV: document.getElementById('text-hsv-v'),
+        hslH: document.getElementById('text-hsl-h'),
+        hslS: document.getElementById('text-hsl-s'),
+        hslL: document.getElementById('text-hsl-l'),
+        swatch: document.getElementById('text-swatch')
+      },
+      canvas: document.getElementById('simulator-canvas'),
+      textInput: document.getElementById('display-text'),
+      save: document.getElementById('save-button'),
+      reset: document.getElementById('reset-button'),
+      statusNote: document.getElementById('status-note')
+    };
+
+    const ctx = ui.canvas.getContext('2d');
+
+    function clamp255(value) {
+      return Math.max(0, Math.min(255, Math.round(Number(value) || 0)));
+    }
+
+    function rgbToHex(r, g, b) {
+      return '#' + [r, g, b]
+        .map(value => clamp255(value).toString(16).padStart(2, '0').toUpperCase())
+        .join('');
+    }
+
+    function rgbToHsv(r, g, b) {
+      const rn = clamp255(r) / 255;
+      const gn = clamp255(g) / 255;
+      const bn = clamp255(b) / 255;
+      const max = Math.max(rn, gn, bn);
+      const min = Math.min(rn, gn, bn);
+      const delta = max - min;
+      let h = 0;
+
+      if (delta !== 0) {
+        if (max === rn) h = 60 * (((gn - bn) / delta) % 6);
+        else if (max === gn) h = 60 * (((bn - rn) / delta) + 2);
+        else h = 60 * (((rn - gn) / delta) + 4);
+      }
+
+      if (h < 0) h += 360;
+
+      const s = max === 0 ? 0 : (delta / max) * 100;
+      const v = max * 100;
+
+      return {
+        h: Math.round(h),
+        s: Math.round(s),
+        v: Math.round(v)
+      };
+    }
+
+    function rgbToHsl(r, g, b) {
+      const rn = clamp255(r) / 255;
+      const gn = clamp255(g) / 255;
+      const bn = clamp255(b) / 255;
+      const max = Math.max(rn, gn, bn);
+      const min = Math.min(rn, gn, bn);
+      const delta = max - min;
+      const l = (max + min) / 2;
+      let h = 0;
+      let s = 0;
+
+      if (delta !== 0) {
+        s = delta / (1 - Math.abs(2 * l - 1));
+
+        if (max === rn) h = 60 * (((gn - bn) / delta) % 6);
+        else if (max === gn) h = 60 * (((bn - rn) / delta) + 2);
+        else h = 60 * (((rn - gn) / delta) + 4);
+      }
+
+      if (h < 0) h += 360;
+
+      return {
+        h: Math.round(h),
+        s: Math.round(s * 100),
+        l: Math.round(l * 100)
+      };
+    }
+
+    function rgbString(rgb) {
+      return `rgb(${rgb.r}, ${rgb.g}, ${rgb.b})`;
+    }
+
+    function readColor(prefix) {
+      return {
+        r: clamp255(ui[prefix].r.value),
+        g: clamp255(ui[prefix].g.value),
+        b: clamp255(ui[prefix].b.value)
+      };
+    }
+
+    function updatePanel(prefix, color) {
+      const panel = ui[prefix];
+      const hex = rgbToHex(color.r, color.g, color.b);
+      const hsv = rgbToHsv(color.r, color.g, color.b);
+      const hsl = rgbToHsl(color.r, color.g, color.b);
+
+      panel.rValue.textContent = color.r;
+      panel.gValue.textContent = color.g;
+      panel.bValue.textContent = color.b;
+      panel.hex.textContent = hex;
+      panel.hsvH.textContent = `${hsv.h}°`;
+      panel.hsvS.textContent = `${hsv.s}%`;
+      panel.hsvV.textContent = `${hsv.v}%`;
+      panel.hslH.textContent = `${hsl.h}°`;
+      panel.hslS.textContent = `${hsl.s}%`;
+      panel.hslL.textContent = `${hsl.l}%`;
+      panel.swatch.style.background = hex;
+      panel.swatch.dataset.hex = hex;
+    }
+
+    function fitCanvasToDevicePixelRatio() {
+      const ratio = window.devicePixelRatio || 1;
+      const rect = ui.canvas.getBoundingClientRect();
+      const width = Math.max(320, Math.round(rect.width));
+      const height = Math.round(width * (460 / 900));
+      ui.canvas.width = Math.round(width * ratio);
+      ui.canvas.height = Math.round(height * ratio);
+      ui.canvas.style.height = `${height}px`;
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      return { width, height };
+    }
+
+    function drawSimulator() {
+      const bg = readColor('bg');
+      const text = readColor('text');
+      updatePanel('bg', bg);
+      updatePanel('text', text);
+
+      const { width, height } = fitCanvasToDevicePixelRatio();
+      const message = (ui.textInput.value || '').trim() || ' ';
+
+      ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = rgbString(bg);
+      ctx.fillRect(0, 0, width, height);
+
+      const fontSize = Math.max(28, Math.min(width / 10, 72));
+      ctx.fillStyle = rgbString(text);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = `700 ${fontSize}px Inter, Hiragino Sans, Yu Gothic, sans-serif`;
+      ctx.fillText(message, width / 2, height / 2, width - 48);
+    }
+
+    async function copyHex(targetId) {
+      const target = document.getElementById(targetId);
+      const value = target.textContent.trim();
+      try {
+        await navigator.clipboard.writeText(value);
+        ui.statusNote.textContent = `${value} をコピーしました。`;
+      } catch (error) {
+        const range = document.createRange();
+        range.selectNodeContents(target);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        ui.statusNote.textContent = `${value} を選択しました。コピーしてください。`;
+      }
+    }
+
+    function saveAsPng() {
+      drawSimulator();
+      const rawName = (ui.textInput.value || 'RGB Simulator').trim() || 'RGB Simulator';
+      const safeName = rawName
+        .replace(/[\\/:*?"<>|]+/g, '_')
+        .replace(/\s+/g, '_')
+        .slice(0, 40);
+      const link = document.createElement('a');
+      link.href = ui.canvas.toDataURL('image/png');
+      link.download = `${safeName || 'rgb_simulator'}.png`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      ui.statusNote.textContent = 'PNGファイルを保存しました。';
+    }
+
+    function resetApp() {
+      ui.bg.r.value = defaults.bg.r;
+      ui.bg.g.value = defaults.bg.g;
+      ui.bg.b.value = defaults.bg.b;
+      ui.text.r.value = defaults.text.r;
+      ui.text.g.value = defaults.text.g;
+      ui.text.b.value = defaults.text.b;
+      ui.textInput.value = defaults.message;
+      ui.statusNote.textContent = '初期値に戻しました。';
+      drawSimulator();
+    }
+
+    ['bg', 'text'].forEach(prefix => {
+      ['r', 'g', 'b'].forEach(channel => {
+        ui[prefix][channel].addEventListener('input', drawSimulator);
+      });
+    });
+
+    ui.textInput.addEventListener('input', drawSimulator);
+    ui.save.addEventListener('click', saveAsPng);
+    ui.reset.addEventListener('click', resetApp);
+    document.querySelectorAll('[data-copy-target]').forEach(button => {
+      button.addEventListener('click', () => copyHex(button.dataset.copyTarget));
+    });
+    window.addEventListener('resize', drawSimulator);
+
+    drawSimulator();
+  </script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v4513226cdae34746b4dedf0b4dfa099e1781791509496" integrity="sha512-ZE9pZaUXND66v380QUtch/5sE9tPFh2zg45pR2PB0CVkCtOREv2AJKkSidISWkysEuQ0EH8faUU5du78bx87UQ==" data-cf-beacon='{"version":"2024.11.0","token":"4edd5f8ec12a48cfa682ab8261b80a79","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body>
+</html>
